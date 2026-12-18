@@ -11,6 +11,22 @@ class MockService : Service() {
  private var lat=0.0
  private var lon=0.0
  private var accuracy=5f
+ private var overlay:android.view.View?=null
+ private fun showJoystick() {
+ if(overlay!=null || !android.provider.Settings.canDrawOverlays(this)) return
+ val wm=getSystemService(android.view.WindowManager::class.java)
+ val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xdd222222.toInt()) }
+ fun key(label:String,dy:Double,dx:Double):android.widget.Button = android.widget.Button(this).apply { text=label; setOnClickListener { lat=Coordinates.clamp(lat+dy);lon=Coordinates.wrap(lon+dx) } }
+ panel.addView(key("↑",0.0001,0.0))
+ val row=android.widget.LinearLayout(this)
+ row.addView(key("←",0.0,-0.0001));row.addView(key("→",0.0,0.0001));panel.addView(row)
+ panel.addView(key("↓",-0.0001,0.0))
+ panel.addView(android.widget.Button(this).apply { text="Tutup";setOnClickListener { hideJoystick() } })
+ val params=android.view.WindowManager.LayoutParams(-2,-2,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,android.graphics.PixelFormat.TRANSLUCENT)
+ params.gravity=android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+ try { wm.addView(panel,params);overlay=panel } catch(_:Exception) {}
+ }
+ private fun hideJoystick(){ overlay?.let { try { getSystemService(android.view.WindowManager::class.java).removeView(it) } catch(_:Exception) {} };overlay=null }
  private val provider=LocationManager.GPS_PROVIDER
  private val tick=object:Runnable { override fun run() {
  try { lm.setTestProviderLocation(provider,Location(provider).apply { latitude=lat; longitude=lon; this.accuracy=this@MockService.accuracy; time=System.currentTimeMillis(); elapsedRealtimeNanos=SystemClock.elapsedRealtimeNanos() }); handler.postDelayed(this,1000) } catch(e:Exception) { stopSelf() }
@@ -21,6 +37,7 @@ class MockService : Service() {
  @Suppress("DEPRECATION")
  override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
  if(intent==null || intent.action=="STOP") { stopSelf(); return START_NOT_STICKY }
+ if(intent.action=="JOYSTICK" && running) { showJoystick(); return START_NOT_STICKY }
  val stop=PendingIntent.getService(this,1,Intent(this,MockService::class.java).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
  val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
  startForeground(1,Notification.Builder(this,"mock").setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("GPSku simulasi aktif").setContentIntent(open).addAction(Notification.Action.Builder(null,"Stop",stop).build()).setOngoing(true).build())
@@ -36,5 +53,5 @@ class MockService : Service() {
  } catch(e:Exception) { stopSelf() }
  return START_NOT_STICKY
  }
- override fun onDestroy(){ running=false;handler.removeCallbacks(tick);if(installed) try{lm.removeTestProvider(provider)}catch(_:Exception){};super.onDestroy() }
+ override fun onDestroy(){ hideJoystick(); running=false;handler.removeCallbacks(tick);if(installed) try{lm.removeTestProvider(provider)}catch(_:Exception){};super.onDestroy() }
 }

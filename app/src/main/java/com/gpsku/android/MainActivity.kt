@@ -140,6 +140,11 @@ class MainActivity : Activity() {
  try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases"))) }
  catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
  }
+ button("Floating Joystick") {
+ if(!Settings.canDrawOverlays(this)) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+packageName))) }
+ else if(MockService.running) { startService(Intent(this,MockService::class.java).setAction("JOYSTICK")) }
+ else status.text="Aktifkan simulasi GPS dahulu"
+ }
  button("Stop Fake GPS") { stop() }
  button("Stop dan buka Developer Options") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  setContentView(scroll)

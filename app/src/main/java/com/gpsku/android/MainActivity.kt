@@ -140,6 +140,18 @@ class MainActivity : Activity() {
  try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases"))) }
  catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
  }
+ button("Simulasi rute") {
+ if(!MockService.running){status.text="Aktifkan simulasi GPS dahulu";return@button}
+ val fields=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+ fun field(h:String,v:String="")=EditText(this).apply { hint=h;setText(v);inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED;fields.addView(this) }
+ val destLat=field("Latitude tujuan");val destLon=field("Longitude tujuan");val duration=field("Durasi detik","60")
+ android.app.AlertDialog.Builder(this).setTitle("Rute garis lurus").setView(fields).setPositiveButton("Mulai"){_,_ ->
+ val x=destLat.text.toString().toDoubleOrNull();val y=destLon.text.toString().toDoubleOrNull();val seconds=duration.text.toString().toIntOrNull()
+ if(x==null||y==null||seconds==null||!Coordinates.valid(x,y)||seconds !in 1..86400) status.text="Tujuan atau durasi tidak valid"
+ else {startService(Intent(this,MockService::class.java).setAction("ROUTE").putExtra("destLat",x).putExtra("destLon",y).putExtra("seconds",seconds));status.text="Rute dimulai"}
+ }.setNegativeButton("Batal",null).show()
+ }
+ button("Hentikan rute") { if(MockService.running) startService(Intent(this,MockService::class.java).setAction("CANCEL_ROUTE")) }
  button("Floating Joystick") {
  if(!Settings.canDrawOverlays(this)) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+packageName))) }
  else if(MockService.running) { startService(Intent(this,MockService::class.java).setAction("JOYSTICK")) }

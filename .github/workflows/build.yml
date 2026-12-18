@@ -13,6 +13,13 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - run: gradle :app:assembleDebug :app:lintDebug
+      - name: Upload lint diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPSku-lint
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: GPSku-debug

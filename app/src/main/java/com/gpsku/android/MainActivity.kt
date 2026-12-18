@@ -34,12 +34,18 @@ class MainActivity : Activity() {
  val a=EditText(this).apply { hint="Latitude"; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED }
  val b=EditText(this).apply { hint="Longitude"; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED }
  layout.addView(a); layout.addView(b)
+ val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)
+ a.setText(prefs.getString("latitude",""))
+ b.setText(prefs.getString("longitude",""))
+ val scroll=ScrollView(this).apply { addView(layout) }
+
  fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
  button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  button("Start Fake GPS") {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
  else { stop(); lat=x; lon=y
+ prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()
  try { if (android.os.Build.VERSION.SDK_INT >= 31) {
  lm.addTestProvider(provider, android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())
  } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
@@ -48,7 +54,7 @@ class MainActivity : Activity() {
  }
  button("Stop Fake GPS") { stop() }
  button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
- setContentView(layout)
+ setContentView(scroll)
  }
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
  @Suppress("DEPRECATION")

@@ -85,6 +85,29 @@ class MainActivity : Activity() {
  movement.addView(Button(this).apply { text=label; setOnClickListener { move(dy,dx) } },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
  }
  layout.addView(movement)
+ button("Cari lokasi di aplikasi") {
+ val query=EditText(this).apply { hint="Alamat atau kota" }
+ android.app.AlertDialog.Builder(this).setTitle("Cari lokasi").setView(query).setPositiveButton("Cari"){_,_ ->
+ val q=query.text.toString().trim()
+ if(q.isNotEmpty()) {
+ status.text="Mencari lokasi..."
+ Thread {
+ try {
+ @Suppress("DEPRECATION")
+ val results=android.location.Geocoder(this,java.util.Locale.getDefault()).getFromLocationName(q,5).orEmpty()
+ runOnUiThread {
+ if(!isFinishing && !isDestroyed) {
+ if(results.isEmpty()) status.text="Lokasi tidak ditemukan"
+ else android.app.AlertDialog.Builder(this).setTitle("Pilih lokasi").setItems(results.map { it.getAddressLine(0) ?: "${it.latitude}, ${it.longitude}" }.toTypedArray()){_,i ->
+ val selected=results[i]; a.setText(selected.latitude.toString()); b.setText(selected.longitude.toString()); status.text="Lokasi dipilih"
+ }.setNegativeButton("Batal",null).show()
+ }
+ }
+ } catch(e:Exception) { runOnUiThread { if(!isDestroyed) status.text="Pencarian gagal: "+e.message } }
+ }.start()
+ }
+ }.setNegativeButton("Batal",null).show()
+ }
  button("Cari alamat") {
  val query=EditText(this).apply { hint="Nama jalan, kota atau gedung"; inputType=android.text.InputType.TYPE_CLASS_TEXT }
  android.app.AlertDialog.Builder(this).setTitle("Cari lokasi").setView(query).setPositiveButton("Cari"){_,_ ->

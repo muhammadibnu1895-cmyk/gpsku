@@ -32,13 +32,17 @@ jobs:
           GPSKU_KEY_PASSWORD: ${{ secrets.GPSKU_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "Release signing not configured"
+            echo "::warning::Release signing not configured; this build is not a stable release"
             exit 0
           fi
+          : "${GPSKU_STORE_PASSWORD:?Missing signing store password}"
+          : "${GPSKU_KEY_ALIAS:?Missing signing key alias}"
+          : "${GPSKU_KEY_PASSWORD:?Missing signing key password}"
           export GPSKU_KEYSTORE="$RUNNER_TEMP/gpsku.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GPSKU_KEYSTORE"
-          gradle :app:assembleRelease
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/*.apk
+          trap 'rm -f "$GPSKU_KEYSTORE"' EXIT
+          gradle :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: GPSku-release

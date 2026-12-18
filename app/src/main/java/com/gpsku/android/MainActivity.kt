@@ -68,6 +68,19 @@ class MainActivity : Activity() {
  button("Muat favorit") {
  a.setText(prefs.getString("favoriteLat","")); b.setText(prefs.getString("favoriteLon",""))
  }
+ val movement=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+ fun move(dLat:Double,dLon:Double) {
+ val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
+ if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid"; return }
+ val nx=(x+dLat).coerceIn(-90.0,90.0)
+ val ny=((y+dLon+540.0)%360.0)-180.0
+ a.setText(nx.toString()); b.setText(ny.toString())
+ if(active) { lat=nx; lon=ny; status.text="Mock GPS aktif: "+nx+", "+ny }
+ }
+ listOf(Triple("N",0.0001,0.0),Triple("S",-0.0001,0.0),Triple("W",0.0,-0.0001),Triple("E",0.0,0.0001)).forEach { (label,dy,dx) ->
+ movement.addView(Button(this).apply { text=label; setOnClickListener { move(dy,dx) } },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
+ }
+ layout.addView(movement)
  button("Stop Fake GPS") { stop() }
  button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  setContentView(scroll)

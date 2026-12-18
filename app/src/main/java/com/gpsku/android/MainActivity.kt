@@ -136,6 +136,8 @@ class MainActivity : Activity() {
  dialog.setOnDismissListener { map.onPause(); map.onDetach() }
  dialog.show(); map.onResume()
  }
+ button("Cek update otomatis") { checkUpdate(true) }
+ checkUpdate(false)
  button("Cek rilis GPSku") {
  try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases"))) }
  catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
@@ -164,6 +166,23 @@ class MainActivity : Activity() {
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
  @Suppress("DEPRECATION")
  private fun addLegacyProvider() { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1) }
+ private fun checkUpdate(manual:Boolean) {
+ Thread {
+ try {
+ val connection=java.net.URL("https://api.github.com/repos/muhammadibnu1895-cmyk/gpsku/releases/latest").openConnection() as java.net.HttpURLConnection
+ connection.connectTimeout=10000;connection.readTimeout=10000;connection.setRequestProperty("Accept","application/vnd.github+json")
+ val release=try { org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() }) } finally { connection.disconnect() }
+ val tag=release.getString("tag_name")
+ val current=packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
+ runOnUiThread {
+ if(!isFinishing&&!isDestroyed) {
+ if(UpdateVersion.newer(tag,current)) android.app.AlertDialog.Builder(this).setTitle("Update GPSku tersedia").setMessage(tag).setPositiveButton("Buka unduhan"){_,_->startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/latest")))}.setNegativeButton("Nanti",null).show()
+ else if(manual) status.text="Tidak ada update versi stabil"
+ }
+ }
+ } catch(e:Exception){runOnUiThread{if(manual&&!isDestroyed)status.text="Rilis belum tersedia atau koneksi gagal"}}
+ }.start()
+ }
  private fun stop() { active=false; stopService(Intent(this,MockService::class.java)); status.text="Simulasi berhenti" }
 
 }

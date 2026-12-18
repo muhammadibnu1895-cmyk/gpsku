@@ -54,7 +54,7 @@ class MainActivity : Activity() {
  prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()
  try { if (android.os.Build.VERSION.SDK_INT >= 31) {
  lm.addTestProvider(provider, android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())
- } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
+ } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick); val history=org.json.JSONArray(prefs.getString("history","[]")); val next=org.json.JSONArray(); next.put("$x, $y"); for(i in 0 until minOf(history.length(),19)) { if(history.optString(i)!="$x, $y") next.put(history.optString(i)) }; prefs.edit().putString("history",next.toString()).apply() }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
  }
@@ -64,6 +64,10 @@ class MainActivity : Activity() {
  prefs.edit().putString("favoriteLat",x.toString()).putString("favoriteLon",y.toString()).apply()
  status.text="Favorit disimpan"
  } else status.text="Koordinat tidak valid"
+ }
+ button("Riwayat lokasi") {
+ val history=org.json.JSONArray(prefs.getString("history","[]")); val entries=Array(history.length()){history.optString(it)}
+ if(entries.isEmpty()) status.text="Riwayat kosong" else android.app.AlertDialog.Builder(this).setTitle("Riwayat lokasi").setItems(entries){_,i -> val parts=entries[i].split(", "); if(parts.size==2){a.setText(parts[0]); b.setText(parts[1])} }.setNeutralButton("Hapus riwayat"){_,_ -> prefs.edit().remove("history").apply()}.setNegativeButton("Tutup",null).show()
  }
  button("Muat favorit") {
  a.setText(prefs.getString("favoriteLat","")); b.setText(prefs.getString("favoriteLon",""))
@@ -92,7 +96,7 @@ class MainActivity : Activity() {
  catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
  }
  button("Stop Fake GPS") { stop() }
- button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ button("Stop dan buka Developer Options") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  setContentView(scroll)
  }
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.

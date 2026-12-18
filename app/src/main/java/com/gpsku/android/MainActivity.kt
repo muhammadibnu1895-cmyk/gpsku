@@ -40,7 +40,9 @@ class MainActivity : Activity() {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
  else { stop(); lat=x; lon=y
- try { lm.addTestProvider(provider,false,true,false,false,true,true,true,android.location.Criteria.POWER_LOW,android.location.Criteria.ACCURACY_FINE); installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
+ try { if (android.os.Build.VERSION.SDK_INT >= 31) {
+ lm.addTestProvider(provider, android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())
+ } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
  }
@@ -48,6 +50,9 @@ class MainActivity : Activity() {
  button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  setContentView(layout)
  }
+ @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
+ @Suppress("DEPRECATION")
+ private fun addLegacyProvider() { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1) }
  private fun stop() { active=false; handler.removeCallbacks(tick); if(installed) { try { lm.removeTestProvider(provider) } catch(_:Exception) {} }; installed=false; status.text="Simulasi berhenti" }
  override fun onStop() { stop(); super.onStop() }
 }

@@ -81,6 +81,16 @@ class MainActivity : Activity() {
  movement.addView(Button(this).apply { text=label; setOnClickListener { move(dy,dx) } },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
  }
  layout.addView(movement)
+ button("Buka peta OSM") {
+ val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
+ if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid"; return@button }
+ try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/?mlat="+x+"&mlon="+y+"#map=16/"+x+"/"+y))) }
+ catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
+ }
+ button("Cek rilis GPSku") {
+ try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases"))) }
+ catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
+ }
  button("Stop Fake GPS") { stop() }
  button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  setContentView(scroll)

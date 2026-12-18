@@ -85,6 +85,16 @@ class MainActivity : Activity() {
  movement.addView(Button(this).apply { text=label; setOnClickListener { move(dy,dx) } },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
  }
  layout.addView(movement)
+ button("Cari alamat") {
+ val query=EditText(this).apply { hint="Nama jalan, kota atau gedung"; inputType=android.text.InputType.TYPE_CLASS_TEXT }
+ android.app.AlertDialog.Builder(this).setTitle("Cari lokasi").setView(query).setPositiveButton("Cari"){_,_ ->
+ val q=query.text.toString().trim()
+ if(q.isNotEmpty()) {
+ try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/search?query="+android.net.Uri.encode(q)))) }
+ catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
+ }
+ }.setNegativeButton("Batal",null).show()
+ }
  button("Buka peta OSM") {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid"; return@button }

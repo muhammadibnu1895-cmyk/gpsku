@@ -19,13 +19,6 @@ class MainActivity : Activity() {
  private var lon = 0.0
  private var accuracyMeters = 5f
  private val provider = LocationManager.GPS_PROVIDER
- private val tick = object : Runnable { override fun run() {
- if (!active) return
- try {
- lm.setTestProviderLocation(provider, Location(provider).apply { latitude=lat; longitude=lon; accuracy=accuracyMeters; time=System.currentTimeMillis(); elapsedRealtimeNanos=SystemClock.elapsedRealtimeNanos() })
- handler.postDelayed(this,1000)
- } catch(e: Exception) { stop(); status.text="Simulasi gagal: "+e.message }
- } }
  override fun onCreate(savedInstanceState: Bundle?) {
  super.onCreate(savedInstanceState)
  lm=getSystemService(LocationManager::class.java)
@@ -52,9 +45,7 @@ class MainActivity : Activity() {
  else { stop(); lat=x; lon=y; accuracyMeters=acc
  prefs.edit().putString("accuracy",acc.toString()).apply()
  prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()
- try { if (android.os.Build.VERSION.SDK_INT >= 31) {
- lm.addTestProvider(provider, android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())
- } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick); val history=org.json.JSONArray(prefs.getString("history","[]")); val next=org.json.JSONArray(); next.put("$x, $y"); for(i in 0 until minOf(history.length(),19)) { if(history.optString(i)!="$x, $y") next.put(history.optString(i)) }; prefs.edit().putString("history",next.toString()).apply() }
+ try { startForegroundService(Intent(this, MockService::class.java).putExtra("lat",x).putExtra("lon",y).putExtra("accuracy",acc)); active=true; status.text="Simulasi diminta; lihat notifikasi"; val history=org.json.JSONArray(prefs.getString("history","[]")); val next=org.json.JSONArray(); next.put("$x, $y"); for(i in 0 until minOf(history.length(),19)) { if(history.optString(i)!="$x, $y") next.put(history.optString(i)) }; prefs.edit().putString("history",next.toString()).apply() }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
  }
@@ -79,7 +70,7 @@ class MainActivity : Activity() {
  val nx=Coordinates.clamp(x+dLat)
  val ny=Coordinates.wrap(y+dLon)
  a.setText(nx.toString()); b.setText(ny.toString())
- if(active) { lat=nx; lon=ny; status.text="Mock GPS aktif: "+nx+", "+ny }
+ if(MockService.running) { startService(Intent(this,MockService::class.java).putExtra("lat",nx).putExtra("lon",ny).putExtra("accuracy",accuracyMeters)); status.text="Mock GPS: $nx, $ny" }
  }
  listOf(Triple("N",0.0001,0.0),Triple("S",-0.0001,0.0),Triple("W",0.0,-0.0001),Triple("E",0.0,0.0001)).forEach { (label,dy,dx) ->
  movement.addView(Button(this).apply { text=label; setOnClickListener { move(dy,dx) } },LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1f))
@@ -156,6 +147,6 @@ class MainActivity : Activity() {
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
  @Suppress("DEPRECATION")
  private fun addLegacyProvider() { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1) }
- private fun stop() { active=false; handler.removeCallbacks(tick); if(installed) { try { lm.removeTestProvider(provider) } catch(_:Exception) {} }; installed=false; status.text="Simulasi berhenti" }
- override fun onStop() { stop(); super.onStop() }
+ private fun stop() { active=false; stopService(Intent(this,MockService::class.java)); status.text="Simulasi berhenti" }
+
 }

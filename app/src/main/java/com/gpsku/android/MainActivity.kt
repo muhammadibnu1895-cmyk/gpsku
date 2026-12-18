@@ -1,0 +1,53 @@
+package com.gpsku.android
+import android.app.Activity
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.content.Intent
+import android.provider.Settings
+import android.location.Location
+import android.location.LocationManager
+import android.widget.*
+class MainActivity : Activity() {
+ private val handler = Handler(Looper.getMainLooper())
+ private lateinit var lm: LocationManager
+ private lateinit var status: TextView
+ private var active = false
+ private var installed = false
+ private var lat = 0.0
+ private var lon = 0.0
+ private val provider = LocationManager.GPS_PROVIDER
+ private val tick = object : Runnable { override fun run() {
+ if (!active) return
+ try {
+ lm.setTestProviderLocation(provider, Location(provider).apply { latitude=lat; longitude=lon; accuracy=5f; time=System.currentTimeMillis(); elapsedRealtimeNanos=SystemClock.elapsedRealtimeNanos() })
+ handler.postDelayed(this,1000)
+ } catch(e: Exception) { stop(); status.text="Simulasi gagal: "+e.message }
+ } }
+ override fun onCreate(savedInstanceState: Bundle?) {
+ super.onCreate(savedInstanceState)
+ lm=getSystemService(LocationManager::class.java)
+ val layout=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(32,64,32,32) }
+ layout.addView(TextView(this).apply { text="GPSku"; textSize=32f })
+ status=TextView(this).apply { text="GPS asli / standby" }; layout.addView(status)
+ val a=EditText(this).apply { hint="Latitude"; inputType=8194 or 4096 }
+ val b=EditText(this).apply { hint="Longitude"; inputType=8194 or 4096 }
+ layout.addView(a); layout.addView(b)
+ fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
+ button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ button("Start Fake GPS") {
+ val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
+ if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
+ else { stop(); lat=x; lon=y
+ try { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1); installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
+ catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
+ }
+ }
+ button("Stop Fake GPS") { stop() }
+ button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ setContentView(layout)
+ }
+ private fun stop() { active=false; handler.removeCallbacks(tick); if(installed) { try { lm.removeTestProvider(provider) } catch(_:Exception) {} }; installed=false; status.text="Simulasi berhenti" }
+ override fun onStop() { stop(); super.onStop() }
+}

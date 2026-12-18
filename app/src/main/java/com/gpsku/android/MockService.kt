@@ -44,13 +44,13 @@ class MockService : Service() {
  @Suppress("DEPRECATION")
  override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
  if(intent==null || intent.action=="STOP") { stopSelf(); return START_NOT_STICKY }
- if(intent.action=="CANCEL_ROUTE"){route=null;return START_NOT_STICKY}
+ if(intent.action=="CANCEL_ROUTE"){route=null;if(!running) stopSelf();return START_NOT_STICKY}
  if(intent.action=="ROUTE"){
  if(running){val x=intent.getDoubleExtra("destLat",Double.NaN);val y=intent.getDoubleExtra("destLon",Double.NaN);val seconds=intent.getIntExtra("seconds",0)
- if(Coordinates.valid(x,y)&&seconds in 1..86400){route=Route(lat,lon,x,y,seconds);routeStart=SystemClock.elapsedRealtime()}}
+ if(Coordinates.valid(x,y)&&seconds in 1..86400){route=Route(lat,lon,x,y,seconds);routeStart=SystemClock.elapsedRealtime()}} else stopSelf()
  return START_NOT_STICKY
  }
- if(intent.action=="JOYSTICK" && running) { showJoystick(); return START_NOT_STICKY }
+ if(intent.action=="JOYSTICK") { if(running) showJoystick() else stopSelf(); return START_NOT_STICKY }
  val stop=PendingIntent.getService(this,1,Intent(this,MockService::class.java).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
  val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
  startForeground(1,Notification.Builder(this,"mock").setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("GPSku simulasi aktif").setContentIntent(open).addAction(Notification.Action.Builder(null,"Stop",stop).build()).setOngoing(true).build())

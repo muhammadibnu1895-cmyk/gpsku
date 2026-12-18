@@ -13,4 +13,4 @@ defaultConfig { applicationId = "com.gpsku.android"; minSdk = 26; targetSdk = 35
 }
 kotlin { jvmToolchain(17) }
 
-dependencies { testImplementation("junit:junit:4.13.2"); implementation("org.osmdroid:osmdroid-android:6.1.20") }
+dependencies { implementation("androidx.core:core:1.15.0"); testImplementation("junit:junit:4.13.2"); implementation("org.osmdroid:osmdroid-android:6.1.20") }

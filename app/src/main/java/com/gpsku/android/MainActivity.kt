@@ -31,8 +31,8 @@ class MainActivity : Activity() {
  val layout=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(32,64,32,32) }
  layout.addView(TextView(this).apply { text="GPSku"; textSize=32f })
  status=TextView(this).apply { text="GPS asli / standby" }; layout.addView(status)
- val a=EditText(this).apply { hint="Latitude"; inputType=8194 or 4096 }
- val b=EditText(this).apply { hint="Longitude"; inputType=8194 or 4096 }
+ val a=EditText(this).apply { hint="Latitude"; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED }
+ val b=EditText(this).apply { hint="Longitude"; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED }
  layout.addView(a); layout.addView(b)
  fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
  button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
@@ -40,7 +40,7 @@ class MainActivity : Activity() {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
  else { stop(); lat=x; lon=y
- try { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1); installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
+ try { lm.addTestProvider(provider,false,true,false,false,true,true,true,android.location.Criteria.POWER_LOW,android.location.Criteria.ACCURACY_FINE); installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
  }

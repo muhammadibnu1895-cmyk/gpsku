@@ -176,11 +176,67 @@ class MainActivity : Activity() {
  val current=packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
  runOnUiThread {
  if(!isFinishing&&!isDestroyed) {
- if(UpdateVersion.newer(tag,current)) android.app.AlertDialog.Builder(this).setTitle("Update GPSku tersedia").setMessage(tag).setPositiveButton("Buka unduhan"){_,_->startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/latest")))}.setNegativeButton("Nanti",null).show()
+ if(UpdateVersion.newer(tag,current)) {
+ val assets=release.optJSONArray("assets")
+ val urls=(0 until (assets?.length() ?: 0)).mapNotNull { i ->
+ val asset=assets?.optJSONObject(i)
+ val url=asset?.optString("browser_download_url").orEmpty()
+ url.takeIf { asset?.optString("name")?.endsWith(".apk")==true && it.startsWith("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/") }
+ }
+ val dialog=android.app.AlertDialog.Builder(this).setTitle("Update GPSku tersedia").setMessage(tag)
+ if(urls.size==1) dialog.setPositiveButton("Unduh dan verifikasi"){_,_->downloadUpdate(urls.single())}
+ else dialog.setMessage("$tag — APK rilis tunggal belum tersedia")
+ dialog.setNegativeButton("Nanti",null).show()
+ }
  else if(manual) status.text="Tidak ada update versi stabil"
  }
  }
  } catch(e:Exception){runOnUiThread{if(manual&&!isDestroyed)status.text="Rilis belum tersedia atau koneksi gagal"}}
+ }.start()
+ }
+ private var downloadingUpdate=false
+ private fun downloadUpdate(url:String) {
+ if(downloadingUpdate)return
+ if(!packageManager.canRequestPackageInstalls()) {
+ status.text="Izinkan instalasi GPSku lalu cek update kembali"
+ startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+packageName)))
+ return
+ }
+ downloadingUpdate=true
+ status.text="Mengunduh dan memeriksa APK..."
+ Thread {
+ var apk:java.io.File?=null
+ try {
+ val dir=java.io.File(cacheDir,"updates")
+ check(dir.isDirectory || dir.mkdirs())
+ val file=java.io.File.createTempFile("gpsku-", ".apk",dir)
+ apk=file
+ val connection=java.net.URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
+ connection.connectTimeout=15000;connection.readTimeout=30000
+ try {
+ check(connection.responseCode==200)
+ check(connection.url.protocol=="https")
+ connection.inputStream.use { input ->
+ file.outputStream().use { output ->
+ val buffer=ByteArray(65536);var total=0L
+ while(true){val count=input.read(buffer);if(count<0)break;total+=count;check(total<=150L*1024*1024);output.write(buffer,0,count)}
+ }
+ }
+ } finally {connection.disconnect()}
+ check(ApkUpdateVerifier.verify(this,file)) {"Paket, versi atau sertifikat tidak cocok"}
+ runOnUiThread {
+ downloadingUpdate=false
+ if(isFinishing||isDestroyed){file.delete();return@runOnUiThread}
+ android.app.AlertDialog.Builder(this).setTitle("APK lolos pemeriksaan identitas")
+ .setMessage("Lanjutkan ke installer Android untuk verifikasi akhir dan persetujuan instalasi?")
+ .setPositiveButton("Instal"){_,_->
+ try {
+ val uri=androidx.core.content.FileProvider.getUriForFile(this,packageName+".updates",file)
+ startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+ } catch(e:Exception){file.delete();status.text="Installer gagal: "+e.message}
+ }.setNegativeButton("Batal"){_,_->file.delete()}.setOnCancelListener{file.delete()}.show()
+ }
+ } catch(e:Exception){apk?.delete();runOnUiThread{downloadingUpdate=false;if(!isDestroyed)status.text="Update ditolak: "+e.message}}
  }.start()
  }
  private fun stop() { active=false; stopService(Intent(this,MockService::class.java)); status.text="Simulasi berhenti" }

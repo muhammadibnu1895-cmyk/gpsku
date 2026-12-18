@@ -17,11 +17,12 @@ class MainActivity : Activity() {
  private var installed = false
  private var lat = 0.0
  private var lon = 0.0
+ private var accuracyMeters = 5f
  private val provider = LocationManager.GPS_PROVIDER
  private val tick = object : Runnable { override fun run() {
  if (!active) return
  try {
- lm.setTestProviderLocation(provider, Location(provider).apply { latitude=lat; longitude=lon; accuracy=5f; time=System.currentTimeMillis(); elapsedRealtimeNanos=SystemClock.elapsedRealtimeNanos() })
+ lm.setTestProviderLocation(provider, Location(provider).apply { latitude=lat; longitude=lon; accuracy=accuracyMeters; time=System.currentTimeMillis(); elapsedRealtimeNanos=SystemClock.elapsedRealtimeNanos() })
  handler.postDelayed(this,1000)
  } catch(e: Exception) { stop(); status.text="Simulasi gagal: "+e.message }
  } }
@@ -37,20 +38,35 @@ class MainActivity : Activity() {
  val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)
  a.setText(prefs.getString("latitude",""))
  b.setText(prefs.getString("longitude",""))
+ val accuracyInput=EditText(this).apply { hint="Akurasi (meter)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText(prefs.getString("accuracy","5")) }
+ layout.addView(accuracyInput)
  val scroll=ScrollView(this).apply { addView(layout) }
 
  fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
  button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  button("Start Fake GPS") {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
+ val acc=accuracyInput.text.toString().toFloatOrNull()
+ if(acc==null || !acc.isFinite() || acc !in 1f..1000f) { status.text="Akurasi harus 1–1000 meter"; return@button }
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
- else { stop(); lat=x; lon=y
+ else { stop(); lat=x; lon=y; accuracyMeters=acc
+ prefs.edit().putString("accuracy",acc.toString()).apply()
  prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()
  try { if (android.os.Build.VERSION.SDK_INT >= 31) {
  lm.addTestProvider(provider, android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())
  } else { addLegacyProvider() }; installed=true; lm.setTestProviderEnabled(provider,true); active=true; status.text="Mock GPS aktif"; handler.post(tick) }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
+ }
+ button("Simpan favorit") {
+ val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
+ if(x!=null && y!=null && x in -90.0..90.0 && y in -180.0..180.0) {
+ prefs.edit().putString("favoriteLat",x.toString()).putString("favoriteLon",y.toString()).apply()
+ status.text="Favorit disimpan"
+ } else status.text="Koordinat tidak valid"
+ }
+ button("Muat favorit") {
+ a.setText(prefs.getString("favoriteLat","")); b.setText(prefs.getString("favoriteLon",""))
  }
  button("Stop Fake GPS") { stop() }
  button("Mode Banking / Pengaturan") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }

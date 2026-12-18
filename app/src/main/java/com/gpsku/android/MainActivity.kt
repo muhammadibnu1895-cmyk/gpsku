@@ -118,11 +118,32 @@ class MainActivity : Activity() {
  }
  }.setNegativeButton("Batal",null).show()
  }
- button("Buka peta OSM") {
- val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
- if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid"; return@button }
- try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/?mlat="+x+"&mlon="+y+"#map=16/"+x+"/"+y))) }
- catch(_:android.content.ActivityNotFoundException) { status.text="Browser tidak tersedia" }
+ button("Pilih lokasi di peta OSM") {
+ val map = org.osmdroid.views.MapView(this)
+ org.osmdroid.config.Configuration.getInstance().userAgentValue = packageName
+ map.setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+ map.setMultiTouchControls(true)
+ val x=a.text.toString().toDoubleOrNull()?.takeIf { it in -85.0..85.0 } ?: -6.2
+ val y=b.text.toString().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: 106.8
+ map.controller.setZoom(15.0)
+ map.controller.setCenter(org.osmdroid.util.GeoPoint(x,y))
+ val marker=org.osmdroid.views.overlay.Marker(map)
+ marker.position=org.osmdroid.util.GeoPoint(x,y)
+ marker.setAnchor(0.5f,1f)
+ marker.isDraggable=true
+ map.overlays.add(marker)
+ map.overlays.add(0,org.osmdroid.views.overlay.MapEventsOverlay(object:org.osmdroid.events.MapEventsReceiver {
+ override fun singleTapConfirmedHelper(p:org.osmdroid.util.GeoPoint):Boolean { marker.position=p; map.invalidate(); return true }
+ override fun longPressHelper(p:org.osmdroid.util.GeoPoint):Boolean = false
+ }))
+ val panel=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+ panel.addView(TextView(this).apply { text="Ketuk peta atau geser marker. © OpenStreetMap contributors" })
+ panel.addView(map,LinearLayout.LayoutParams(-1,(400*resources.displayMetrics.density).toInt()))
+ val dialog=android.app.AlertDialog.Builder(this).setTitle("Pilih lokasi").setView(panel).setPositiveButton("Gunakan lokasi"){_,_ ->
+ a.setText(marker.position.latitude.toString()); b.setText(marker.position.longitude.toString()); status.text="Lokasi dipilih dari peta"
+ }.setNegativeButton("Batal",null).create()
+ dialog.setOnDismissListener { map.onPause(); map.onDetach() }
+ dialog.show(); map.onResume()
  }
  button("Cek rilis GPSku") {
  try { startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/muhammadibnu1895-cmyk/gpsku/releases"))) }

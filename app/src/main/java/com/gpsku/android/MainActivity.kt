@@ -76,8 +76,8 @@ class MainActivity : Activity() {
  fun move(dLat:Double,dLon:Double) {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid"; return }
- val nx=(x+dLat).coerceIn(-90.0,90.0)
- val ny=((y+dLon+540.0)%360.0)-180.0
+ val nx=Coordinates.clamp(x+dLat)
+ val ny=Coordinates.wrap(y+dLon)
  a.setText(nx.toString()); b.setText(ny.toString())
  if(active) { lat=nx; lon=ny; status.text="Mock GPS aktif: "+nx+", "+ny }
  }

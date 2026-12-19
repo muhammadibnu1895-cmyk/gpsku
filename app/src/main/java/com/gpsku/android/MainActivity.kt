@@ -38,6 +38,9 @@ class MainActivity : Activity() {
  fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
  button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
  button("Start Fake GPS") {
+ if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+ requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101); status.text="Izinkan notifikasi, lalu tekan Start kembali"; return@button
+ }
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  val acc=accuracyInput.text.toString().toFloatOrNull()
  if(acc==null || !acc.isFinite() || acc !in 1f..1000f) { status.text="Akurasi harus 1–1000 meter"; return@button }
@@ -239,6 +242,7 @@ class MainActivity : Activity() {
  } catch(e:Exception){apk?.delete();runOnUiThread{downloadingUpdate=false;if(!isDestroyed)status.text="Update ditolak: "+e.message}}
  }.start()
  }
+ override fun onResume() { super.onResume(); if(::status.isInitialized) status.text=if(MockService.running) "Mock GPS aktif" else MockService.lastError ?: "GPS asli / standby" }
  private fun stop() { active=false; stopService(Intent(this,MockService::class.java)); status.text="Simulasi berhenti" }
 
 }

@@ -24,6 +24,8 @@ jobs:
         with:
           name: GPSku-debug
           path: app/build/outputs/apk/debug/*.apk
+      - name: Release lint and unit tests (independent of signing)
+        run: gradle :app:lintRelease :app:testReleaseUnitTest
       - name: Build signed release when configured
         env:
           KEYSTORE_BASE64: ${{ secrets.GPSKU_KEYSTORE_BASE64 }}

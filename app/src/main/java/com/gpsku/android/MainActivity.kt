@@ -55,7 +55,12 @@ class MainActivity : Activity() {
  button("Simpan favorit") {
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  if(x!=null && y!=null && x in -90.0..90.0 && y in -180.0..180.0) {
- prefs.edit().putString("favoriteLat",x.toString()).putString("favoriteLon",y.toString()).apply()
+ val entries = favoriteEntries()
+ val entry = "$x, $y"
+ val updated = org.json.JSONArray()
+ updated.put(entry)
+ entries.filter { it != entry }.take(49).forEach { updated.put(it) }
+ prefs.edit().putString("favorites",updated.toString()).remove("favoriteLat").remove("favoriteLon").apply()
  status.text="Favorit disimpan"
  } else status.text="Koordinat tidak valid"
  }
@@ -64,7 +69,19 @@ class MainActivity : Activity() {
  if(entries.isEmpty()) status.text="Riwayat kosong" else android.app.AlertDialog.Builder(this).setTitle("Riwayat lokasi").setItems(entries){_,i -> val parts=entries[i].split(", "); if(parts.size==2){a.setText(parts[0]); b.setText(parts[1])} }.setNeutralButton("Hapus riwayat"){_,_ -> prefs.edit().remove("history").apply()}.setNegativeButton("Tutup",null).show()
  }
  button("Muat favorit") {
- a.setText(prefs.getString("favoriteLat","")); b.setText(prefs.getString("favoriteLon",""))
+ val entries = favoriteEntries()
+ if(entries.isEmpty()) status.text="Favorit kosong"
+ else android.app.AlertDialog.Builder(this).setTitle("Pilih favorit").setItems(entries.toTypedArray()){_,i ->
+ val parts=entries[i].split(", ")
+ if(parts.size==2){a.setText(parts[0]);b.setText(parts[1])}
+ }.setNeutralButton("Kelola"){_,_ ->
+ android.app.AlertDialog.Builder(this).setTitle("Hapus satu favorit").setItems(entries.toTypedArray()){_,i ->
+ val updated=org.json.JSONArray()
+ entries.filterIndexed { index,_ -> index!=i }.forEach { updated.put(it) }
+ prefs.edit().putString("favorites",updated.toString()).remove("favoriteLat").remove("favoriteLon").apply()
+ status.text="Favorit dihapus"
+ }.setNegativeButton("Batal",null).show()
+ }.setNegativeButton("Tutup",null).show()
  }
  val movement=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
  fun move(dLat:Double,dLon:Double) {
@@ -169,6 +186,22 @@ class MainActivity : Activity() {
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
  @Suppress("DEPRECATION")
  private fun addLegacyProvider() { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1) }
+ private fun favoriteEntries(): List<String> {
+ val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)
+ val stored=prefs.getString("favorites",null)
+ if(stored!=null) {
+ val array=try { org.json.JSONArray(stored) } catch(_:org.json.JSONException) { org.json.JSONArray() }
+ return (0 until array.length()).map { array.optString(it) }.filter { entry ->
+ val parts=entry.split(", ")
+ val x=parts.getOrNull(0)?.toDoubleOrNull()
+ val y=parts.getOrNull(1)?.toDoubleOrNull()
+ parts.size==2 && x!=null && y!=null && Coordinates.valid(x,y)
+ }.distinct().take(50)
+ }
+ val x=prefs.getString("favoriteLat",null)?.toDoubleOrNull()
+ val y=prefs.getString("favoriteLon",null)?.toDoubleOrNull()
+ return if(x!=null && y!=null && Coordinates.valid(x,y)) listOf("$x, $y") else emptyList()
+ }
  private fun checkUpdate(manual:Boolean) {
  Thread {
  try {

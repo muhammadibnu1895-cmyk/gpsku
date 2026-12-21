@@ -82,10 +82,14 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Version already published; bump versionName and versionCode for next release"
+            existing=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            grep -Fx "GPSku-$version.apk" <<< "$existing"
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" || { echo "::error::Version already published from a different commit; bump versionName and versionCode"; exit 1; }
+            echo "Existing release asset and source commit verified"
             exit 0
           fi
           cp "${apks[0]}" "GPSku-$version.apk"
-          gh release create "$tag" "GPSku-$version.apk" --target "$GITHUB_SHA" --title "GPSku $version" --notes "Signed build; automated lint and unit tests passed. Physical device validation is separate."
+          gh release create "$tag" "GPSku-$version.apk" --target "$GITHUB_SHA" --title "GPSku $version" --prerelease --notes "Signed build; automated lint and unit tests passed. Physical device validation is separate."
           gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "GPSku-$version.apk"
           echo "### Signed APK published: $tag — physical QC pending" >> "$GITHUB_STEP_SUMMARY"

@@ -33,6 +33,11 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
       - name: Release lint and unit tests (independent of signing)
         run: gradle :app:lintRelease :app:testReleaseUnitTest
+      - name: Compile unsigned release independently of signing
+        run: |
+          gradle :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/gpsku-unsigned"
+          mv app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/gpsku-unsigned/"
       - name: Build signed release when configured
         env:
           KEYSTORE_BASE64: ${{ secrets.GPSKU_KEYSTORE_BASE64 }}
@@ -51,7 +56,7 @@ jobs:
           export GPSKU_KEYSTORE="$RUNNER_TEMP/gpsku.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GPSKU_KEYSTORE"
           trap 'rm -f "$GPSKU_KEYSTORE"' EXIT
-          gradle :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest
+          gradle :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest --rerun-tasks
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
         with:

@@ -42,6 +42,7 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::warning::Release signing not configured; this build is not a stable release"
+            echo "### Release QC: BLOCKED — signing secrets missing" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           : "${GPSKU_STORE_PASSWORD:?Missing signing store password}"
@@ -67,6 +68,7 @@ jobs:
           apks=(app/build/outputs/apk/release/*.apk)
           if [ "${#apks[@]}" -eq 0 ]; then
             echo "::warning::No signed APK; automatic update publication skipped"
+            echo "### APK publication: BLOCKED — no signed APK" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           test "${#apks[@]}" -eq 1
@@ -80,3 +82,5 @@ jobs:
           fi
           cp "${apks[0]}" "GPSku-$version.apk"
           gh release create "$tag" "GPSku-$version.apk" --target "$GITHUB_SHA" --title "GPSku $version" --notes "Signed build; automated lint and unit tests passed. Physical device validation is separate."
+          gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "GPSku-$version.apk"
+          echo "### Signed APK published: $tag — physical QC pending" >> "$GITHUB_STEP_SUMMARY"

@@ -24,6 +24,7 @@ class MockService : Service() {
  row.addView(key("←",0.0,-0.0001));row.addView(key("→",0.0,0.0001));panel.addView(row)
  panel.addView(key("↓",-0.0001,0.0))
  panel.addView(android.widget.Button(this).apply { text="Tutup";setOnClickListener { hideJoystick() } })
+ panel.addView(android.widget.Button(this).apply { text="Stop simulasi";setOnClickListener { stopSelf() } })
  val params=android.view.WindowManager.LayoutParams(-2,-2,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,android.graphics.PixelFormat.TRANSLUCENT)
  params.gravity=android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
  try { wm.addView(panel,params);overlay=panel } catch(_:Exception) {}
@@ -57,7 +58,7 @@ class MockService : Service() {
  lastError=null
  route=null
  lat=intent.getDoubleExtra("lat",lat); lon=intent.getDoubleExtra("lon",lon); accuracy=intent.getFloatExtra("accuracy",accuracy)
- if(!Coordinates.valid(lat,lon)||accuracy !in 1f..1000f){stopSelf();return START_NOT_STICKY}
+ if(!Coordinates.valid(lat,lon)||accuracy !in 1f..1000f){lastError="Koordinat atau akurasi tidak valid";stopSelf();return START_NOT_STICKY}
  try {
  if(!installed) {
  if(Build.VERSION.SDK_INT>=31) lm.addTestProvider(provider,android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())

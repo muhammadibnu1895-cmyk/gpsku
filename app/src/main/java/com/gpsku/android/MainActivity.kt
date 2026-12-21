@@ -202,7 +202,10 @@ class MainActivity : Activity() {
  val y=prefs.getString("favoriteLon",null)?.toDoubleOrNull()
  return if(x!=null && y!=null && Coordinates.valid(x,y)) listOf("$x, $y") else emptyList()
  }
+ private var checkingUpdate=false
  private fun checkUpdate(manual:Boolean) {
+ if(checkingUpdate || downloadingUpdate)return
+ checkingUpdate=true
  Thread {
  try {
  val connection=java.net.URL("https://api.github.com/repos/muhammadibnu1895-cmyk/gpsku/releases/latest").openConnection() as java.net.HttpURLConnection
@@ -222,12 +225,12 @@ class MainActivity : Activity() {
  val dialog=android.app.AlertDialog.Builder(this).setTitle("Update GPSku tersedia").setMessage(tag)
  if(urls.size==1) dialog.setPositiveButton("Unduh dan verifikasi"){_,_->downloadUpdate(urls.single())}
  else dialog.setMessage("$tag — APK rilis tunggal belum tersedia")
- dialog.setNegativeButton("Nanti",null).show()
+ dialog.setNegativeButton("Nanti",null).setOnDismissListener{checkingUpdate=false}.show()
  }
- else if(manual) status.text="Tidak ada update versi stabil"
+ else {checkingUpdate=false;if(manual) status.text="Tidak ada update versi stabil"}
  }
  }
- } catch(e:Exception){runOnUiThread{if(manual&&!isDestroyed)status.text="Rilis belum tersedia atau koneksi gagal"}}
+ } catch(e:Exception){runOnUiThread{checkingUpdate=false;if(manual&&!isDestroyed)status.text="Rilis belum tersedia atau koneksi gagal"}}
  }.start()
  }
  private var downloadingUpdate=false

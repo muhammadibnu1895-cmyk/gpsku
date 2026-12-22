@@ -29,7 +29,11 @@ class MockService : Service() {
  params.gravity=android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
  try { wm.addView(panel,params);overlay=panel } catch(e:Exception) { lastError="Joystick gagal: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Joystick overlay failed",e) }
  }
- private fun hideJoystick(){ overlay?.let { try { getSystemService(android.view.WindowManager::class.java).removeView(it) } catch(_:Exception) {} };overlay=null }
+ private fun hideJoystick(){
+ val view=overlay ?: return
+ try { getSystemService(android.view.WindowManager::class.java).removeViewImmediate(view); overlay=null }
+ catch(e:Exception) { lastError="Joystick gagal ditutup: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Joystick overlay removal failed",e); if(!view.isAttachedToWindow) overlay=null }
+ }
  private val provider=LocationManager.GPS_PROVIDER
  private val tick=object:Runnable { override fun run() {
  route?.let { r ->
@@ -69,5 +73,5 @@ class MockService : Service() {
  } catch(e:Exception) { lastError="Mock GPS gagal: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Mock location failed",e); stopSelf() }
  return START_NOT_STICKY
  }
- override fun onDestroy(){ hideJoystick(); running=false;handler.removeCallbacks(tick);if(installed) try{lm.removeTestProvider(provider)}catch(e:Exception){lastError="Pembersihan mock GPS gagal: "+(e.message ?: e.javaClass.simpleName);android.util.Log.e("GPSku","Mock provider cleanup failed",e)};super.onDestroy() }
+ override fun onDestroy(){ running=false;handler.removeCallbacks(tick);route=null;hideJoystick();if(installed) try{lm.removeTestProvider(provider)}catch(e:Exception){lastError="Pembersihan mock GPS gagal: "+(e.message ?: e.javaClass.simpleName);android.util.Log.e("GPSku","Mock provider cleanup failed",e)};super.onDestroy() }
 }

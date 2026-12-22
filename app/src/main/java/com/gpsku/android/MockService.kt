@@ -18,7 +18,7 @@ class MockService : Service() {
  if(overlay!=null || !android.provider.Settings.canDrawOverlays(this)) return
  val wm=getSystemService(android.view.WindowManager::class.java)
  val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xdd222222.toInt()) }
- fun key(label:String,dy:Double,dx:Double):android.widget.Button = android.widget.Button(this).apply { text=label; setOnClickListener { route=null;lat=Coordinates.clamp(lat+dy);lon=Coordinates.wrap(lon+dx) } }
+ fun key(label:String,dy:Double,dx:Double):android.widget.Button = android.widget.Button(this).apply { text=label; setOnClickListener { route=null; val bearing=Math.atan2(dx,dy); val angular=10.0/6371000.0; val phi=Math.toRadians(lat); val lambda=Math.toRadians(lon); val nextPhi=Math.asin((Math.sin(phi)*Math.cos(angular)+Math.cos(phi)*Math.sin(angular)*Math.cos(bearing)).coerceIn(-1.0,1.0)); val nextLambda=lambda+Math.atan2(Math.sin(bearing)*Math.sin(angular)*Math.cos(phi),Math.cos(angular)-Math.sin(phi)*Math.sin(nextPhi)); lat=Math.toDegrees(nextPhi); lon=Coordinates.wrap(Math.toDegrees(nextLambda)) } }
  panel.addView(key("↑",0.0001,0.0))
  val row=android.widget.LinearLayout(this)
  row.addView(key("←",0.0,-0.0001));row.addView(key("→",0.0,0.0001));panel.addView(row)

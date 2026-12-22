@@ -27,7 +27,7 @@ class MockService : Service() {
  panel.addView(android.widget.Button(this).apply { text="Stop simulasi";setOnClickListener { stopSelf() } })
  val params=android.view.WindowManager.LayoutParams(-2,-2,android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,android.graphics.PixelFormat.TRANSLUCENT)
  params.gravity=android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
- try { wm.addView(panel,params);overlay=panel } catch(_:Exception) {}
+ try { wm.addView(panel,params);overlay=panel } catch(e:Exception) { lastError="Joystick gagal: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Joystick overlay failed",e) }
  }
  private fun hideJoystick(){ overlay?.let { try { getSystemService(android.view.WindowManager::class.java).removeView(it) } catch(_:Exception) {} };overlay=null }
  private val provider=LocationManager.GPS_PROVIDER
@@ -69,5 +69,5 @@ class MockService : Service() {
  } catch(e:Exception) { lastError="Mock GPS gagal: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Mock location failed",e); stopSelf() }
  return START_NOT_STICKY
  }
- override fun onDestroy(){ hideJoystick(); running=false;handler.removeCallbacks(tick);if(installed) try{lm.removeTestProvider(provider)}catch(_:Exception){};super.onDestroy() }
+ override fun onDestroy(){ hideJoystick(); running=false;handler.removeCallbacks(tick);if(installed) try{lm.removeTestProvider(provider)}catch(e:Exception){lastError="Pembersihan mock GPS gagal: "+(e.message ?: e.javaClass.simpleName);android.util.Log.e("GPSku","Mock provider cleanup failed",e)};super.onDestroy() }
 }

@@ -36,7 +36,7 @@ class MainActivity : Activity() {
  val scroll=ScrollView(this).apply { addView(layout) }
 
  fun button(label:String, action:()->Unit) { layout.addView(Button(this).apply { text=label; setOnClickListener { action() } }) }
- button("Developer Options") { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ button("Developer Options") { openDeveloperOptions() }
  button("Start Fake GPS") {
  if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
  requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101); status.text="Izinkan notifikasi, lalu tekan Start kembali"; return@button
@@ -180,12 +180,20 @@ class MainActivity : Activity() {
  else status.text="Aktifkan simulasi GPS dahulu"
  }
  button("Stop Fake GPS") { stop() }
- button("Stop dan buka Developer Options") { stop(); startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ button("Stop dan buka Developer Options") { stop(); openDeveloperOptions() }
  setContentView(scroll)
  }
  @android.annotation.SuppressLint("WrongConstant") // Legacy overload uses Criteria constants on API 26–30.
  @Suppress("DEPRECATION")
  private fun addLegacyProvider() { lm.addTestProvider(provider,false,true,false,false,true,true,true,1,1) }
+ private fun openDeveloperOptions() {
+ try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+ catch (_: android.content.ActivityNotFoundException) {
+ status.text="Aktifkan Developer Options melalui pengaturan perangkat, lalu pilih GPSku sebagai aplikasi mock location"
+ try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+ catch (_: android.content.ActivityNotFoundException) { /* Keep the instructions visible. */ }
+ }
+ }
  private fun favoriteEntries(): List<String> {
  val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)
  val stored=prefs.getString("favorites",null)

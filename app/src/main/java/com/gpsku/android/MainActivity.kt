@@ -212,7 +212,7 @@ class MainActivity : Activity() {
  }
  private var checkingUpdate=false
  private fun checkUpdate(manual:Boolean) {
- if(checkingUpdate || downloadingUpdate)return
+ if(checkingUpdate || downloadingUpdate || installerPending)return
  checkingUpdate=true
  Thread {
  try {
@@ -261,8 +261,10 @@ class MainActivity : Activity() {
  }.start()
  }
  private var downloadingUpdate=false
+ private var installerPending=false
+ private var installerApk:java.io.File?=null
  private fun downloadUpdate(url:String) {
- if(downloadingUpdate)return
+ if(downloadingUpdate || installerPending)return
  if(!packageManager.canRequestPackageInstalls()) {
  status.text="Izinkan instalasi GPSku lalu cek update kembali"
  startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+packageName)))
@@ -291,19 +293,26 @@ class MainActivity : Activity() {
  } finally {connection.disconnect()}
  check(ApkUpdateVerifier.verify(this,file)) {"Paket, versi atau sertifikat tidak cocok"}
  runOnUiThread {
- downloadingUpdate=false
- if(isFinishing||isDestroyed){file.delete();return@runOnUiThread}
+ if(isFinishing||isDestroyed){downloadingUpdate=false;file.delete();return@runOnUiThread}
  android.app.AlertDialog.Builder(this).setTitle("APK lolos pemeriksaan identitas")
  .setMessage("Lanjutkan ke installer Android untuk verifikasi akhir dan persetujuan instalasi?")
  .setPositiveButton("Instal"){_,_->
  try {
  val uri=androidx.core.content.FileProvider.getUriForFile(this,packageName+".updates",file)
- startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
- } catch(e:Exception){file.delete();status.text="Installer gagal: "+e.message}
- }.setNegativeButton("Batal"){_,_->file.delete()}.setOnCancelListener{file.delete()}.show()
+ installerPending=true
+ installerApk=file
+ @Suppress("DEPRECATION")
+ startActivityForResult(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),102)
+ } catch(e:Exception){installerPending=false;installerApk=null;file.delete();status.text="Installer gagal: "+e.message}
+ }.setNegativeButton("Batal"){_,_->file.delete()}.setOnCancelListener{file.delete()}.setOnDismissListener{downloadingUpdate=false;if(!installerPending)file.delete()}.show()
  }
  } catch(e:Exception){apk?.delete();runOnUiThread{downloadingUpdate=false;if(!isDestroyed)status.text="Update ditolak: "+e.message}}
  }.start()
+ }
+ @Deprecated("Legacy activity result for Android package installer")
+ override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+ super.onActivityResult(requestCode,resultCode,data)
+ if(requestCode==102){installerPending=false;installerApk?.delete();installerApk=null}
  }
  override fun onResume() { super.onResume(); if(::status.isInitialized) status.text=if(MockService.running) "Mock GPS aktif" else MockService.lastError ?: "GPS asli / standby" }
  private fun stop() { active=false; stopService(Intent(this,MockService::class.java)); status.text="Simulasi berhenti" }

@@ -243,6 +243,13 @@ class MainActivity : Activity() {
  for(i in 0 until releases.length()){
  val candidate=releases.optJSONObject(i)?:continue
  if(candidate.optBoolean("draft"))continue
+ val candidateAssets=candidate.optJSONArray("assets")
+ val eligibleCount=(0 until (candidateAssets?.length() ?: 0)).count { index ->
+ val asset=candidateAssets?.optJSONObject(index)
+ asset?.optString("name")?.endsWith(".apk")==true &&
+ asset?.optString("browser_download_url")?.orEmpty().orEmpty().startsWith("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/")
+ }
+ if(eligibleCount!=1)continue
  val candidateTag=candidate.optString("tag_name")
  if(UpdateVersion.newer(candidateTag,best?.optString("tag_name")?:current))best=candidate
  }

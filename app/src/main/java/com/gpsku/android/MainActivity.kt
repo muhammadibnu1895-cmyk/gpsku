@@ -227,17 +227,17 @@ class MainActivity : Activity() {
  Thread {
  try {
  val current=packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
- val endpoint=if(manual) "releases?per_page=100" else "releases/latest"
+ val endpoint="releases?per_page=100"
  val connection=java.net.URL("https://api.github.com/repos/muhammadibnu1895-cmyk/gpsku/$endpoint").openConnection() as java.net.HttpURLConnection
  connection.connectTimeout=10000;connection.readTimeout=10000;connection.setRequestProperty("Accept","application/vnd.github+json")
  val body=try {
  val code=connection.responseCode
- if(code==404 && !manual) null else {
+ if(code==404) null else {
  check(code==200)
  connection.inputStream.bufferedReader().use { it.readText() }
  }
  } finally { connection.disconnect() }
- val release=if(body==null) null else if(manual) {
+ val release=if(body==null) null else {
  val releases=org.json.JSONArray(body)
  var best:org.json.JSONObject?=null
  for(i in 0 until releases.length()){
@@ -247,7 +247,7 @@ class MainActivity : Activity() {
  if(UpdateVersion.newer(candidateTag,best?.optString("tag_name")?:current))best=candidate
  }
  best
- } else org.json.JSONObject(body)
+ }
  val tag=release?.optString("tag_name").orEmpty()
  runOnUiThread {
  if(!isFinishing&&!isDestroyed) {

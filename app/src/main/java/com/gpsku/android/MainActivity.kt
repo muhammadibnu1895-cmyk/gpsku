@@ -48,7 +48,7 @@ class MainActivity : Activity() {
  else { stop(); lat=x; lon=y; accuracyMeters=acc
  prefs.edit().putString("accuracy",acc.toString()).apply()
  prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()
- try { startForegroundService(Intent(this, MockService::class.java).putExtra("lat",x).putExtra("lon",y).putExtra("accuracy",acc)); active=true; status.text="Simulasi diminta; lihat notifikasi"; val history=org.json.JSONArray(prefs.getString("history","[]")); val next=org.json.JSONArray(); next.put("$x, $y"); for(i in 0 until minOf(history.length(),19)) { if(history.optString(i)!="$x, $y") next.put(history.optString(i)) }; prefs.edit().putString("history",next.toString()).apply() }
+ try { startForegroundService(Intent(this, MockService::class.java).putExtra("lat",x).putExtra("lon",y).putExtra("accuracy",acc)); active=true; status.text="Simulasi diminta; lihat notifikasi"; val next=org.json.JSONArray(); val entry="$x, $y"; next.put(entry); historyEntries().filter { it != entry }.take(19).forEach { next.put(it) }; prefs.edit().putString("history",next.toString()).apply() }
  catch(e:Exception) { stop(); status.text="Pilih GPSku sebagai aplikasi mock location: "+e.message }
  }
  }
@@ -65,7 +65,7 @@ class MainActivity : Activity() {
  } else status.text="Koordinat tidak valid"
  }
  button("Riwayat lokasi") {
- val history=org.json.JSONArray(prefs.getString("history","[]")); val entries=Array(history.length()){history.optString(it)}
+ val entries=historyEntries().toTypedArray()
  if(entries.isEmpty()) status.text="Riwayat kosong" else android.app.AlertDialog.Builder(this).setTitle("Riwayat lokasi").setItems(entries){_,i -> val parts=entries[i].split(", "); if(parts.size==2){a.setText(parts[0]); b.setText(parts[1])} }.setNeutralButton("Hapus riwayat"){_,_ -> prefs.edit().remove("history").apply()}.setNegativeButton("Tutup",null).show()
  }
  button("Muat favorit") {
@@ -193,6 +193,16 @@ class MainActivity : Activity() {
  try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
  catch (_: android.content.ActivityNotFoundException) { /* Keep the instructions visible. */ }
  }
+ }
+ private fun historyEntries(): List<String> {
+ val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)
+ val array=try { org.json.JSONArray(prefs.getString("history","[]") ?: "[]") } catch(_:org.json.JSONException) { org.json.JSONArray() }
+ return (0 until array.length()).mapNotNull { i ->
+ val parts=array.optString(i).split(", ")
+ val x=parts.getOrNull(0)?.toDoubleOrNull()
+ val y=parts.getOrNull(1)?.toDoubleOrNull()
+ if(parts.size==2 && x!=null && y!=null && Coordinates.valid(x,y)) "$x, $y" else null
+ }.distinct().take(20)
  }
  private fun favoriteEntries(): List<String> {
  val prefs=getSharedPreferences("gpsku", MODE_PRIVATE)

@@ -246,8 +246,7 @@ class MainActivity : Activity() {
  val candidateAssets=candidate.optJSONArray("assets")
  val eligibleCount=(0 until (candidateAssets?.length() ?: 0)).count { index ->
  val asset=candidateAssets?.optJSONObject(index)
- asset?.optString("name")?.endsWith(".apk")==true &&
- asset?.optString("browser_download_url")?.orEmpty().orEmpty().startsWith("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/")
+ eligibleReleaseApk(asset?.optString("name").orEmpty(), asset?.optString("browser_download_url").orEmpty())
  }
  if(eligibleCount!=1)continue
  val candidateTag=candidate.optString("tag_name")
@@ -263,7 +262,7 @@ class MainActivity : Activity() {
  val urls=(0 until (assets?.length() ?: 0)).mapNotNull { i ->
  val asset=assets?.optJSONObject(i)
  val url=asset?.optString("browser_download_url").orEmpty()
- url.takeIf { asset?.optString("name")?.endsWith(".apk")==true && it.startsWith("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/") }
+ url.takeIf { eligibleReleaseApk(asset?.optString("name").orEmpty(), it) }
  }
  val preview=release.optBoolean("prerelease")
  val dialog=android.app.AlertDialog.Builder(this).setTitle(if(preview) "Update GPSku uji coba" else "Update GPSku tersedia").setMessage(if(preview) "$tag — Pre-release, pengujian fisik belum dinyatakan lulus" else tag)
@@ -276,6 +275,17 @@ class MainActivity : Activity() {
  }
  } catch(e:Exception){runOnUiThread{checkingUpdate=false;if(manual&&!isDestroyed)status.text="Rilis belum tersedia atau koneksi gagal"}}
  }.start()
+ }
+ private fun eligibleReleaseApk(name:String,url:String):Boolean {
+ if(!name.endsWith(".apk"))return false
+ return try {
+ val uri=java.net.URI(url)
+ uri.scheme=="https" && uri.host=="github.com" && uri.port==-1 &&
+ uri.rawUserInfo==null && uri.rawQuery==null && uri.rawFragment==null &&
+ uri.normalize()==uri &&
+ uri.path.startsWith("/muhammadibnu1895-cmyk/gpsku/releases/download/") &&
+ uri.path.substringAfterLast('/')==name
+ } catch(e:java.net.URISyntaxException){false}
  }
  private var downloadingUpdate=false
  private var installerPending=false

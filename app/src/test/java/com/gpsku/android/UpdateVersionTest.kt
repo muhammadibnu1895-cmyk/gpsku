@@ -9,4 +9,15 @@ class UpdateVersionTest {
  @Test fun numericOrdering(){assertTrue(UpdateVersion.newer("v2.10.0","2.9.9"))}
  @Test fun malformedRemote(){for(tag in listOf("", "v2", "v2.1", "v2.1.0.1", "v2.-1.0", "v2147483648.0.0")) assertFalse(tag,UpdateVersion.newer(tag,"2.0.0"))}
  @Test fun malformedLocal(){assertFalse(UpdateVersion.newer("v3.0.0","unknown"))}
+
+ @Test fun validReleaseApk(){
+  assertTrue(UpdateVersion.eligibleReleaseApk("gpsku.apk","https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/v2.0.0/gpsku.apk"))
+ }
+ @Test fun rejectsUnsafeReleaseApks(){
+  val base="https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/v2.0.0/"
+  for(url in listOf(base+"other.apk",base+"gpsku.apk?x=1",base+"gpsku.apk#x",base+"../gpsku.apk",base.replace("https:","http:")+"gpsku.apk",base.replace("github.com","github.com.evil.example")+"gpsku.apk",base.replace("github.com","github.com:443")+"gpsku.apk","not a URL")){
+   assertFalse(url,UpdateVersion.eligibleReleaseApk("gpsku.apk",url))
+  }
+  assertFalse(UpdateVersion.eligibleReleaseApk("gpsku.zip",base+"gpsku.zip"))
+ }
 }

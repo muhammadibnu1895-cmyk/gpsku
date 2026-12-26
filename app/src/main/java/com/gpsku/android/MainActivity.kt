@@ -46,6 +46,13 @@ class MainActivity : Activity() {
  status.text="Izinkan lokasi presisi untuk foreground service GPS, lalu tekan Start kembali"
  return@button
  }
+ val mockAppOps=getSystemService(android.app.AppOpsManager::class.java)
+ val mockSelected=mockAppOps.checkOpNoThrow("android:mock_location",android.os.Process.myUid(),packageName)==android.app.AppOpsManager.MODE_ALLOWED
+ if(!mockSelected) {
+ status.text="Pilih GPSku di Developer Options > Select mock location app, lalu tekan Start kembali"
+ openDeveloperOptions()
+ return@button
+ }
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  val acc=accuracyInput.text.toString().toFloatOrNull()
  if(acc==null || !MockConfiguration.valid(0.0,0.0,acc)) { status.text="Akurasi harus 1–1000 meter"; return@button }

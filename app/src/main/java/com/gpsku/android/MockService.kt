@@ -62,7 +62,7 @@ class MockService : Service() {
  lastError=null
  route=null
  lat=intent.getDoubleExtra("lat",lat); lon=intent.getDoubleExtra("lon",lon); accuracy=intent.getFloatExtra("accuracy",accuracy)
- if(!Coordinates.valid(lat,lon)||accuracy !in 1f..1000f){lastError="Koordinat atau akurasi tidak valid";stopSelf();return START_NOT_STICKY}
+ if(!MockConfiguration.valid(lat,lon,accuracy)){lastError="Koordinat atau akurasi tidak valid";stopSelf();return START_NOT_STICKY}
  try {
  if(!installed) {
  if(Build.VERSION.SDK_INT>=31) lm.addTestProvider(provider,android.location.provider.ProviderProperties.Builder().setHasSatelliteRequirement(true).setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW).setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build())

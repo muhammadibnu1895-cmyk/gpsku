@@ -20,4 +20,16 @@ class UpdateVersionTest {
   }
   assertFalse(UpdateVersion.eligibleReleaseApk("gpsku.zip",base+"gpsku.zip"))
  }
+ @Test fun rejectsEncodedOrNestedReleasePaths(){
+  val root="https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/"
+  for(url in listOf(
+   root+"v2.0.0%2fgpsku.apk",
+   root+"%2e%2e/gpsku.apk",
+   root+"v2.0.0/nested/gpsku.apk",
+   root+"v2.0.0//gpsku.apk",
+   root+"v2.0.0/gpsku.apk/extra"
+  )) assertFalse(url,UpdateVersion.eligibleReleaseApk("gpsku.apk",url))
+  assertFalse(UpdateVersion.eligibleReleaseApk("../gpsku.apk",root+"v2.0.0/../gpsku.apk"))
+ }
+
 }

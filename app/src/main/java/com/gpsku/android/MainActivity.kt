@@ -41,6 +41,11 @@ class MainActivity : Activity() {
  if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
  requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101); status.text="Izinkan notifikasi, lalu tekan Start kembali"; return@button
  }
+ if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+ requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION),102)
+ status.text="Izinkan lokasi presisi untuk foreground service GPS, lalu tekan Start kembali"
+ return@button
+ }
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  val acc=accuracyInput.text.toString().toFloatOrNull()
  if(acc==null || !MockConfiguration.valid(0.0,0.0,acc)) { status.text="Akurasi harus 1–1000 meter"; return@button }

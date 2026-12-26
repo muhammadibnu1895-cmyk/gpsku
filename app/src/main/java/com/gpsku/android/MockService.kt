@@ -18,7 +18,32 @@ class MockService : Service() {
  if(overlay!=null || !android.provider.Settings.canDrawOverlays(this)) return
  val wm=getSystemService(android.view.WindowManager::class.java)
  val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xdd222222.toInt()) }
- fun key(label:String,dy:Double,dx:Double):android.widget.Button = android.widget.Button(this).apply { text=label; setOnClickListener { route=null; val point=Coordinates.move(lat,lon,Math.atan2(dx,dy),10.0); lat=point.first; lon=point.second } }
+ fun key(label:String,dy:Double,dx:Double):android.widget.Button {
+  val bearing=Math.atan2(dx,dy)
+  val repeat=object:Runnable {
+   override fun run() {
+    route=null
+    val point=Coordinates.move(lat,lon,bearing,10.0)
+    lat=point.first;lon=point.second
+    handler.postDelayed(this,150)
+   }
+  }
+  return android.widget.Button(this).apply {
+   text=label
+   setOnClickListener {
+    route=null
+    val point=Coordinates.move(lat,lon,bearing,10.0)
+    lat=point.first;lon=point.second
+   }
+   setOnTouchListener { _,event ->
+    when(event.actionMasked) {
+     android.view.MotionEvent.ACTION_DOWN -> handler.postDelayed(repeat,400)
+     android.view.MotionEvent.ACTION_UP,android.view.MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(repeat)
+    }
+    false
+   }
+  }
+ }
  panel.addView(key("↑",0.0001,0.0))
  val row=android.widget.LinearLayout(this)
  row.addView(key("←",0.0,-0.0001));row.addView(key("→",0.0,0.0001));panel.addView(row)

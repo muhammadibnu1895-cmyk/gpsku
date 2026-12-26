@@ -32,4 +32,17 @@ class UpdateVersionTest {
   assertFalse(UpdateVersion.eligibleReleaseApk("../gpsku.apk",root+"v2.0.0/../gpsku.apk"))
  }
 
+ @Test fun allowsOnlyTrustedHttpsDownloadHosts(){
+  assertTrue(UpdateVersion.allowedDownloadHost("https://github.com/muhammadibnu1895-cmyk/gpsku/releases/download/v2.0.0/gpsku.apk"))
+  assertTrue(UpdateVersion.allowedDownloadHost("https://release-assets.githubusercontent.com/github-production-release-asset/123/asset.apk?token=temporary"))
+  for(url in listOf(
+   "http://github.com/releases/download/v2.0.0/gpsku.apk",
+   "https://evil.example/releases/download/v2.0.0/gpsku.apk",
+   "https://release-assets.githubusercontent.com.evil.example/asset.apk",
+   "https://user@github.com/releases/download/v2.0.0/gpsku.apk",
+   "https://github.com:443/releases/download/v2.0.0/gpsku.apk",
+   "https://release-assets.githubusercontent.com/%2e%2e/asset.apk"
+  )) assertFalse(url,UpdateVersion.allowedDownloadHost(url))
+ }
+
 }

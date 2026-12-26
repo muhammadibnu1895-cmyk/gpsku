@@ -51,4 +51,22 @@ class CoordinatesTest {
             Coordinates.move(0.0, 0.0, 0.0, -1.0)
         }
     }
+
+    @Test fun rejectsInfiniteCoordinates() {
+        assertFalse(Coordinates.valid(Double.POSITIVE_INFINITY, 0.0))
+        assertFalse(Coordinates.valid(0.0, Double.NEGATIVE_INFINITY))
+    }
+
+    @Test fun zeroDistanceKeepsOrdinaryCoordinate() {
+        val point = Coordinates.move(-6.2, 106.8, Math.PI / 3.0, 0.0)
+        assertEquals(-6.2, point.first, 1e-10)
+        assertEquals(106.8, point.second, 1e-10)
+    }
+
+    @Test fun movementRemainsValidNearNorthPole() {
+        val point = Coordinates.move(89.999, 45.0, 0.0, 500.0)
+        assertTrue(Coordinates.valid(point.first, point.second))
+        assertTrue(point.first <= 90.0)
+    }
+
 }

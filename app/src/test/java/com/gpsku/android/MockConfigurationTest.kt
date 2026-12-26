@@ -15,6 +15,13 @@ class MockConfigurationTest {
         assertFalse(MockConfiguration.valid(0.0, -180.01, 5f))
     }
 
+    @Test fun rejectsNonFiniteCoordinates() {
+        assertFalse(MockConfiguration.valid(Double.NaN, 0.0, 5f))
+        assertFalse(MockConfiguration.valid(0.0, Double.NaN, 5f))
+        assertFalse(MockConfiguration.valid(Double.POSITIVE_INFINITY, 0.0, 5f))
+        assertFalse(MockConfiguration.valid(0.0, Double.NEGATIVE_INFINITY, 5f))
+    }
+
     @Test fun rejectsNonFiniteAccuracy() {
         assertFalse(MockConfiguration.valid(0.0, 0.0, Float.NaN))
         assertFalse(MockConfiguration.valid(0.0, 0.0, Float.POSITIVE_INFINITY))

@@ -10,4 +10,7 @@ class RouteTest {
  @Test fun highLatitudeArc(){val p=Route(60.0,-45.0,60.0,45.0,60).point(0.5);assertEquals(67.7923457014,p.first,0.00001);assertEquals(0.0,p.second,0.00001)}
  @Test fun stationary(){val p=Route(-6.0,106.0,-6.0,106.0,60).point(0.5);assertEquals(-6.0,p.first,1e-10);assertEquals(106.0,p.second,1e-10)}
  @Test fun antipodal(){val p=Route(0.0,0.0,0.0,180.0,60).point(0.5);assertEquals(90.0,p.first,0.00001);assertTrue(Coordinates.valid(p.first,p.second))}
+ @Test fun rejectsInvalidStartCoordinates(){assertThrows(IllegalArgumentException::class.java){Route(91.0,0.0,0.0,0.0,60)}}
+ @Test fun rejectsInvalidDestinationCoordinates(){assertThrows(IllegalArgumentException::class.java){Route(0.0,0.0,0.0,Double.NaN,60)}}
+ @Test fun rejectsInvalidDuration(){assertThrows(IllegalArgumentException::class.java){Route(0.0,0.0,1.0,1.0,0)};assertThrows(IllegalArgumentException::class.java){Route(0.0,0.0,1.0,1.0,86401)}}
 }

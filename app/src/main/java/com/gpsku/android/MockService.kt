@@ -21,6 +21,7 @@ class MockService : Service() {
  val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xdd222222.toInt()) }
  fun key(label:String,dy:Double,dx:Double):android.widget.Button {
   val bearing=Math.atan2(dx,dy)
+  var repeated=false
   val repeat=object:Runnable {
    override fun run() {
     route=null
@@ -33,7 +34,6 @@ class MockService : Service() {
   joystickRepeats.add(repeat)
   return android.widget.Button(this).apply {
    text=label
-   var repeated=false
    setOnTouchListener { _,event ->
     when(event.actionMasked) {
      android.view.MotionEvent.ACTION_DOWN -> {

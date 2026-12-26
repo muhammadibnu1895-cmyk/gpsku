@@ -1,5 +1,14 @@
 package com.gpsku.android
 object UpdateVersion {
+ fun allowedDownloadHost(url:String):Boolean = try {
+  val uri=java.net.URI(url)
+  uri.scheme=="https" &&
+   uri.host in setOf("github.com","release-assets.githubusercontent.com") &&
+   uri.port==-1 && uri.rawUserInfo==null &&
+   uri.rawPath!=null && uri.rawPath==uri.path &&
+   uri.normalize()==uri
+ } catch(e:java.net.URISyntaxException){false}
+
  fun newer(remote:String,local:String):Boolean {
  fun parts(s:String):List<Int>? { val p=s.removePrefix("v").split(".");if(p.size!=3)return null;return p.map{it.toIntOrNull()?.takeIf{n->n>=0}?:return null} }
  val a=parts(remote)?:return false;val b=parts(local)?:return false

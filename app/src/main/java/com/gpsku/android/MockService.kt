@@ -56,6 +56,15 @@ class MockService : Service() {
  return START_NOT_STICKY
  }
  if(intent.action=="JOYSTICK") { if(running) showJoystick() else stopSelf(); return START_NOT_STICKY }
+ // Enforce Android's official mock-location selection at the service boundary too.
+ // This prevents future in-app start paths from bypassing Developer Options.
+ val mockAppOps=getSystemService(android.app.AppOpsManager::class.java)
+ val mockSelected=mockAppOps.checkOpNoThrow("android:mock_location",android.os.Process.myUid(),packageName)==android.app.AppOpsManager.MODE_ALLOWED
+ if(!mockSelected) {
+  lastError="Pilih GPSku melalui Developer Options > Select mock location app"
+  stopSelf()
+  return START_NOT_STICKY
+ }
  val stop=PendingIntent.getService(this,1,Intent(this,MockService::class.java).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
  val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
  startForeground(1,Notification.Builder(this,"mock").setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("GPSku simulasi aktif").setContentIntent(open).addAction(Notification.Action.Builder(null,"Stop",stop).build()).setOngoing(true).build())

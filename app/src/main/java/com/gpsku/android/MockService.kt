@@ -14,6 +14,7 @@ class MockService : Service() {
  private var route:Route?=null
  private var routeStart=0L
  private var overlay:android.view.View?=null
+ private val joystickRepeats=mutableListOf<Runnable>()
  private fun showJoystick() {
  if(overlay!=null || !android.provider.Settings.canDrawOverlays(this)) return
  val wm=getSystemService(android.view.WindowManager::class.java)
@@ -28,6 +29,7 @@ class MockService : Service() {
     handler.postDelayed(this,150)
    }
   }
+  joystickRepeats.add(repeat)
   return android.widget.Button(this).apply {
    text=label
    setOnClickListener {
@@ -55,6 +57,8 @@ class MockService : Service() {
  try { wm.addView(panel,params);overlay=panel } catch(e:Exception) { lastError="Joystick gagal: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Joystick overlay failed",e) }
  }
  private fun hideJoystick(){
+ joystickRepeats.forEach { handler.removeCallbacks(it) }
+ joystickRepeats.clear()
  val view=overlay ?: return
  try { getSystemService(android.view.WindowManager::class.java).removeViewImmediate(view); overlay=null }
  catch(e:Exception) { lastError="Joystick gagal ditutup: "+(e.message ?: e.javaClass.simpleName); android.util.Log.e("GPSku","Joystick overlay removal failed",e); if(!view.isAttachedToWindow) overlay=null }

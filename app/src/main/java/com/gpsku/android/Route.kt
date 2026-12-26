@@ -1,6 +1,10 @@
 package com.gpsku.android
 import kotlin.math.*
 data class Route(val startLat:Double,val startLon:Double,val endLat:Double,val endLon:Double,val seconds:Int){
+ init {
+  require(Coordinates.valid(startLat,startLon) && Coordinates.valid(endLat,endLon)) { "Route coordinates must be valid latitude/longitude pairs" }
+  require(seconds in 1..86400) { "Route duration must be between 1 and 86400 seconds" }
+ }
  fun point(fraction:Double):Pair<Double,Double>{
   val f=if(fraction.isNaN()) 0.0 else fraction.coerceIn(0.0,1.0)
   if(f==0.0) return startLat to Coordinates.wrap(startLon)

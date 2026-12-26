@@ -26,23 +26,36 @@ class MockService : Service() {
     route=null
     val point=Coordinates.move(lat,lon,bearing,10.0)
     lat=point.first;lon=point.second
+    repeated=true
     handler.postDelayed(this,150)
    }
   }
   joystickRepeats.add(repeat)
   return android.widget.Button(this).apply {
    text=label
-   setOnClickListener {
-    route=null
-    val point=Coordinates.move(lat,lon,bearing,10.0)
-    lat=point.first;lon=point.second
-   }
+   var repeated=false
    setOnTouchListener { _,event ->
     when(event.actionMasked) {
-     android.view.MotionEvent.ACTION_DOWN -> handler.postDelayed(repeat,400)
-     android.view.MotionEvent.ACTION_UP,android.view.MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(repeat)
+     android.view.MotionEvent.ACTION_DOWN -> {
+      repeated=false
+      handler.postDelayed(repeat,400)
+      true
+     }
+     android.view.MotionEvent.ACTION_UP -> {
+      handler.removeCallbacks(repeat)
+      if(!repeated) {
+       route=null
+       val point=Coordinates.move(lat,lon,bearing,10.0)
+       lat=point.first;lon=point.second
+      }
+      true
+     }
+     android.view.MotionEvent.ACTION_CANCEL -> {
+      handler.removeCallbacks(repeat)
+      true
+     }
+     else -> true
     }
-    false
    }
   }
  }

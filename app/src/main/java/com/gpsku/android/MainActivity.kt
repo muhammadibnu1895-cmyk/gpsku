@@ -311,7 +311,7 @@ class MainActivity : Activity() {
  connection.connectTimeout=15000;connection.readTimeout=30000
  try {
  check(connection.responseCode==200)
- check(connection.url.protocol=="https")
+ check(UpdateVersion.allowedDownloadHost(connection.url.toString()))
  connection.inputStream.use { input ->
  file.outputStream().use { output ->
  val buffer=ByteArray(65536);var total=0L

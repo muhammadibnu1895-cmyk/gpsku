@@ -43,8 +43,8 @@ class MainActivity : Activity() {
  }
  val x=a.text.toString().toDoubleOrNull(); val y=b.text.toString().toDoubleOrNull()
  val acc=accuracyInput.text.toString().toFloatOrNull()
- if(acc==null || !acc.isFinite() || acc !in 1f..1000f) { status.text="Akurasi harus 1–1000 meter"; return@button }
- if(x==null || y==null || x !in -90.0..90.0 || y !in -180.0..180.0) { status.text="Koordinat tidak valid" }
+ if(acc==null || !MockConfiguration.valid(0.0,0.0,acc)) { status.text="Akurasi harus 1–1000 meter"; return@button }
+ if(x==null || y==null || !MockConfiguration.valid(x,y,acc)) { status.text="Koordinat tidak valid" }
  else { stop(); lat=x; lon=y; accuracyMeters=acc
  prefs.edit().putString("accuracy",acc.toString()).apply()
  prefs.edit().putString("latitude",x.toString()).putString("longitude",y.toString()).apply()

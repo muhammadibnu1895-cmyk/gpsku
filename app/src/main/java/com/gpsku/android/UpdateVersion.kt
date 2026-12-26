@@ -7,14 +7,20 @@ object UpdateVersion {
  return false
  }
  fun eligibleReleaseApk(name:String,url:String):Boolean {
- if(!name.endsWith(".apk"))return false
- return try {
- val uri=java.net.URI(url)
- uri.scheme=="https" && uri.host=="github.com" && uri.port==-1 &&
- uri.rawUserInfo==null && uri.rawQuery==null && uri.rawFragment==null &&
- uri.normalize()==uri &&
- uri.path.startsWith("/muhammadibnu1895-cmyk/gpsku/releases/download/") &&
- uri.path.substringAfterLast('/')==name
- } catch(e:java.net.URISyntaxException){false}
+  // Accept only a single, plain path segment for the APK beneath an exact release tag.
+  // Reject encoded separators/dot segments so URL normalization cannot change the target.
+  if(!name.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk"))) return false
+  return try {
+   val uri=java.net.URI(url)
+   val prefix="/muhammadibnu1895-cmyk/gpsku/releases/download/"
+   val path=uri.rawPath ?: return false
+   val segments=path.removePrefix(prefix).split('/')
+   uri.scheme=="https" && uri.host=="github.com" && uri.port==-1 &&
+    uri.rawUserInfo==null && uri.rawQuery==null && uri.rawFragment==null &&
+    uri.rawPath==uri.path && uri.normalize()==uri &&
+    path.startsWith(prefix) && segments.size==2 &&
+    segments[0].matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]*")) &&
+    segments[1]==name
+  } catch(e:java.net.URISyntaxException){false}
  }
 }

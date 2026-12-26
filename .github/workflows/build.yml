@@ -45,17 +45,25 @@ jobs:
           GPSKU_KEY_ALIAS: ${{ secrets.GPSKU_KEY_ALIAS }}
           GPSKU_KEY_PASSWORD: ${{ secrets.GPSKU_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
+          configured=0
+          for value in "$KEYSTORE_BASE64" "$GPSKU_STORE_PASSWORD" "$GPSKU_KEY_ALIAS" "$GPSKU_KEY_PASSWORD"; do
+            if [ -n "$value" ]; then configured=$((configured + 1)); fi
+          done
+          if [ "$configured" -eq 0 ]; then
             echo "::warning::Release signing not configured; this build is not a stable release"
-            echo "### Release QC: BLOCKED — signing secrets missing" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Release QC: BLOCKED — all four signing secrets are absent" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          : "${GPSKU_STORE_PASSWORD:?Missing signing store password}"
-          : "${GPSKU_KEY_ALIAS:?Missing signing key alias}"
-          : "${GPSKU_KEY_PASSWORD:?Missing signing key password}"
+          if [ "$configured" -ne 4 ]; then
+            echo "::error::Incomplete release signing configuration; all four signing secrets must be set"
+            echo "### Release QC: FAILED — signing secrets are only partially configured" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           export GPSKU_KEYSTORE="$RUNNER_TEMP/gpsku.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GPSKU_KEYSTORE"
           trap 'rm -f "$GPSKU_KEYSTORE"' EXIT
+          test -s "$GPSKU_KEYSTORE"
+          keytool -list -keystore "$GPSKU_KEYSTORE" -storepass "$GPSKU_STORE_PASSWORD" -alias "$GPSKU_KEY_ALIAS" >/dev/null
           gradle :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest --rerun-tasks
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
